@@ -19,7 +19,7 @@ Welcome to the MowgliNext documentation wiki — the reference hub for the open-
 
 ## Project Links
 
-- **Website:** https://cedbossneo.github.io/mowglinext/
+- **Website:** https://mowgli.garden
 - **GitHub:** https://github.com/cedbossneo/mowglinext
 - **Issues:** https://github.com/cedbossneo/mowglinext/issues
 - **Discussions:** https://github.com/cedbossneo/mowglinext/discussions
