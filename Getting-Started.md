@@ -29,7 +29,26 @@ Any ARM64 SBC running Linux with Docker support:
 
 Custom Mowgli STM32F103 PCB — handles motor control, IMU, blade safety, battery monitoring.
 
-## Quick Start
+## Quick Start (Automated)
+
+The easiest way to get started is the interactive install script. SSH into your mower's board and run:
+
+```bash
+curl -sSL https://raw.githubusercontent.com/cedbossneo/mowglinext/main/docker/install.sh | bash
+```
+
+The installer handles:
+- Docker installation (if needed)
+- udev rules for serial devices (`/dev/mowgli`, `/dev/gps`)
+- Interactive configuration (GPS datum, dock position, NTRIP, battery, sensor positions)
+- Pulling and launching all containers
+- Post-install diagnostics
+
+Run with `--check` to diagnose an existing installation without reinstalling.
+
+## Manual Install
+
+If you prefer to set things up manually:
 
 ### 1. Clone
 
