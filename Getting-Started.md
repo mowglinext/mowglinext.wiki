@@ -29,9 +29,59 @@ Any ARM64 SBC running Linux with Docker support:
 
 Custom Mowgli STM32F103 PCB — handles motor control, IMU, blade safety, battery monitoring.
 
-## Quick Start (Automated)
+## Development with GitHub Codespaces / DevContainer
 
-The easiest way to get started is the interactive install script. SSH into your mower's board and run:
+The fastest way to explore and develop MowgliNext — no local setup required:
+
+### GitHub Codespaces (cloud)
+
+1. Go to [github.com/cedbossneo/mowglinext](https://github.com/cedbossneo/mowglinext)
+2. Click **Code → Codespaces → Create codespace on main**
+3. Select a **8-core** machine type (16-core recommended for simulation)
+4. Wait for the container to build (~10 min first time, cached after)
+
+### VS Code DevContainer (local)
+
+1. Install [Docker](https://docs.docker.com/get-docker/) and the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+2. Clone the repo: `git clone https://github.com/cedbossneo/mowglinext.git`
+3. Open in VS Code → **Reopen in Container** when prompted
+
+### What's included
+
+The devcontainer provides a complete ROS2 Jazzy development environment:
+
+- Full Nav2 navigation stack, SLAM Toolbox, robot_localization
+- Gazebo Harmonic simulation (headless)
+- Fields2Cover v2.0.0 coverage planner (built from source)
+- Foxglove Bridge + rosbridge for visualization
+- Claude Code CLI + GitHub CLI for AI-assisted development
+- clang-format, gdb, htop, and other dev tools
+- Auto-sourced ROS2 workspace
+
+**Forwarded ports:**
+
+| Port | Service |
+|------|---------|
+| 8765 | Foxglove WebSocket |
+| 6080 | noVNC (Gazebo GUI) |
+| 9090 | rosbridge |
+
+### Build and run simulation in devcontainer
+
+```bash
+# Build all packages
+colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+# Source the workspace
+source install/setup.bash
+
+# Launch simulation
+ros2 launch mowgli_bringup sim_full_system.launch.py headless:=true
+```
+
+## Quick Start on Hardware (Automated)
+
+The easiest way to deploy on real hardware is the interactive install script. SSH into your mower's board and run:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/cedbossneo/mowglinext/main/docker/install.sh | bash
@@ -98,6 +148,7 @@ docker compose up -d
 
 ## Next Steps
 
+- [Simulation](Simulation) — test without hardware, run E2E tests
 - [Configuration](Configuration) — tune parameters for your environment
 - [Deployment](Deployment) — advanced Docker deployment options
-- [Simulation](Simulation) — test without hardware
+- [Contributing](Contributing) — contribute to MowgliNext

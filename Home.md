@@ -6,14 +6,15 @@ Welcome to the MowgliNext documentation wiki — the reference hub for the open-
 
 | Resource | Description |
 |----------|-------------|
-| [Getting Started](Getting-Started) | First-time setup and deployment |
+| [Getting Started](Getting-Started) | First-time setup, DevContainer, and deployment |
 | [Architecture](Architecture) | System design, packages, data flow |
 | [Configuration](Configuration) | All YAML parameters explained |
 | [Deployment](Deployment) | Docker Compose setup and troubleshooting |
+| [Simulation](Simulation) | Gazebo Harmonic testing and E2E test |
 | [Sensors](Sensors) | GPS and LiDAR driver setup |
 | [Firmware](Firmware) | STM32 integration and COBS protocol |
-| [Simulation](Simulation) | Gazebo Harmonic testing guide |
 | [Behavior Trees](Behavior-Trees) | BT nodes, tree structure, control flow |
+| [GUI](GUI) | Web interface (React + Go) |
 | [Contributing](Contributing) | How to contribute to MowgliNext |
 | [FAQ](FAQ) | Frequently asked questions |
 

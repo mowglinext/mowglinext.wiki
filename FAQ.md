@@ -49,7 +49,25 @@ Check that the Docker volume `mowgli_maps` is mounted. The behavior tree saves t
 
 ### How do I test without a real mower?
 
-Use the Gazebo Harmonic simulation: `ros2 launch mowgli_bringup simulation.launch.py`. See [Simulation](Simulation).
+Use the Gazebo Harmonic simulation. The fastest way:
+
+```bash
+cd docker
+docker compose -f docker-compose.simulation.yaml up dev-sim
+```
+
+There's also an automated E2E test that validates the full mowing cycle:
+
+```bash
+docker compose -f docker-compose.simulation.yaml exec dev-sim \
+  bash -c "source /ros2_ws/install/setup.bash && python3 /ros2_ws/src/e2e_test.py"
+```
+
+See [Simulation](Simulation) for full details.
+
+### Can I develop in the cloud without local setup?
+
+Yes! MowgliNext supports **GitHub Codespaces** with a pre-configured devcontainer. Click **Code → Codespaces** on the repo page to get a full ROS2 Jazzy development environment with Nav2, Gazebo, and all tools — no local installation needed. 8-core machine recommended (16-core for simulation). See [Getting Started](Getting-Started#development-with-github-codespaces--devcontainer).
 
 ### How do I add support for a different LiDAR?
 
@@ -57,4 +75,4 @@ Create a new directory in `sensors/` with a Dockerfile for your LiDAR driver. It
 
 ### Can Claude help me with my contribution?
 
-Yes! Mention `@claude` in any issue or PR comment and it will read the codebase, answer questions, and suggest code.
+Yes! Mention `@claude` in any issue or PR comment and it will read the codebase, answer questions, and suggest code. The repo also includes Claude Code configuration (CLAUDE.md files) for local AI-assisted development. See [AI-Assisted Contributing](AI-Assisted-Contributing).

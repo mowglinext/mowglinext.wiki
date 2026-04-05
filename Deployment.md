@@ -1,6 +1,6 @@
 # Deployment
 
-Docker Compose deployment for MowgliNext. See the full deployment guide in [`docker/README.md`](https://github.com/cedbossneo/mowglinext/blob/main/docker/README.md).
+Docker Compose deployment for MowgliNext.
 
 ## Deployment Modes
 
@@ -13,52 +13,47 @@ cd docker
 docker compose up -d
 ```
 
-Services: `mowgli` (ROS2), `gps`, `lidar`, `gui`, `mosquitto`, `watchtower`
+Services: `mowgli` (ROS2 full stack), `gps`, `lidar`, `gui`, `mosquitto`, `watchtower`
 
-### Remote Split
+### Simulation
 
-Hardware on Pi, Nav2 on a powerful remote host:
-
-**Pi (hardware only):**
-```bash
-docker compose -f docker-compose.remote.pi.yaml up -d
-```
-
-**Remote host (Nav2 + GUI):**
-```bash
-docker compose -f docker-compose.remote.host.yaml up -d
-```
-
-### Ser2net (Serial over TCP)
-
-Forward serial devices over the network:
+For testing without hardware — see the [Simulation](Simulation) page for full details:
 
 ```bash
-docker compose -f docker-compose.ser2net.yaml up -d
+cd docker
+
+# Headless (CI / automated testing)
+docker compose -f docker-compose.simulation.yaml up simulation
+
+# Development with live config mounts
+docker compose -f docker-compose.simulation.yaml up dev-sim
+
+# GUI via noVNC browser
+docker compose -f docker-compose.simulation.yaml up simulation-gui
 ```
 
 ## Container Architecture
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| `mowgli` | `mowgli-ros2` | Full ROS2 stack |
-| `mowgli-gps` | `sensors/gps` | u-blox driver + NTRIP |
+| `mowgli` | `mowgli-ros2` | Full ROS2 stack (Nav2, SLAM, BT, coverage) |
+| `mowgli-gps` | `sensors/gps` | u-blox driver + NTRIP RTK |
 | `mowgli-lidar` | `sensors/lidar` | LD19 LiDAR driver |
-| `gui` | `openmower-gui` | Web interface |
+| `gui` | `openmower-gui` | Web interface (Go + React) |
 | `mosquitto` | `eclipse-mosquitto` | MQTT broker |
-| `watchtower` | `containrrr/watchtower` | Auto-updates |
+| `watchtower` | `containrrr/watchtower` | Auto-updates (GUI image) |
 
 ## DDS Configuration
 
-All ROS2 containers use **Cyclone DDS** with shared config:
+All ROS2 containers use **Cyclone DDS** with shared config and localhost-only discovery:
 
 ```xml
 <!-- docker/config/cyclonedds.xml -->
 <CycloneDDS>
-  <Domain>
+  <Domain id="any">
     <General>
       <Interfaces>
-        <NetworkInterface name="lo" />
+        <NetworkInterface autodetermine="true"/>
       </Interfaces>
     </General>
     <Discovery>
@@ -66,6 +61,15 @@ All ROS2 containers use **Cyclone DDS** with shared config:
     </Discovery>
   </Domain>
 </CycloneDDS>
+```
+
+All containers share this environment for DDS:
+
+```yaml
+ROS_DOMAIN_ID: 0
+RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+CYCLONEDDS_URI: file:///cyclonedds.xml
+ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
 ```
 
 ## Updating

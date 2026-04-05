@@ -40,13 +40,13 @@ All dependencies (ROS2 Jazzy, Gazebo Harmonic, tools) are containerized. No inst
 ### 1. Build Docker Images
 
 ```bash
-cd ~/mowgli-ros2/mowgli_ros2
+cd docker
 
 # Build simulation image (used by all sim services)
-docker compose build simulation
+docker compose -f docker-compose.simulation.yaml build simulation
 
 # Or build all images at once
-docker compose build
+docker compose -f docker-compose.simulation.yaml build
 ```
 
 ### 2. Run Simulation with GUI
@@ -54,7 +54,8 @@ docker compose build
 Production mode with Gazebo GUI accessible via browser:
 
 ```bash
-docker compose up simulation-gui
+cd docker
+docker compose -f docker-compose.simulation.yaml up simulation-gui
 ```
 
 **Output:**
@@ -74,13 +75,21 @@ Simulation running...
 Development mode with source volume mounts for fast iteration:
 
 ```bash
-docker compose up dev-sim
+cd docker
+docker compose -f docker-compose.simulation.yaml up dev-sim
 ```
 
-This container has your source code mounted at `/ros2_ws/src/`, allowing you to:
-- Edit source on your host machine
-- Rebuild packages inside the container without losing changes
-- See simulation updates immediately after rebuild
+This container has config, launch, and behavior tree files bind-mounted, allowing you to:
+- Edit config/launch files on your host — changes take effect on restart (no rebuild)
+- Edit C++ source — rebuild inside the container
+- Run E2E tests directly
+
+**Bind-mounted paths (live-editable, no rebuild):**
+- `mowgli_bringup/config/` and `launch/`
+- `mowgli_behavior/trees/` and `config/`
+- `mowgli_map/config/`
+- `mowgli_localization/config/`
+- `mowgli_simulation/launch/`, `worlds/`, `config/`
 
 ### 4. Test in Development Container
 
@@ -88,17 +97,17 @@ In the dev container shell:
 
 ```bash
 # Build a single package (fast rebuild)
-docker compose exec dev-sim bash -c \
+docker compose -f docker-compose.simulation.yaml exec dev-sim bash -c \
   'source /opt/ros/jazzy/setup.bash && source /ros2_ws/install/setup.bash && colcon build --packages-select mowgli_behavior'
 
 # Restart simulation services
-docker compose restart dev-sim
+docker compose -f docker-compose.simulation.yaml restart dev-sim
 
 # Open a shell in the running container
-docker compose exec dev-sim bash
+docker compose -f docker-compose.simulation.yaml exec dev-sim bash
 
 # View logs
-docker compose logs -f dev-sim
+docker compose -f docker-compose.simulation.yaml logs -f dev-sim
 ```
 
 ## Accessing Simulation
@@ -131,13 +140,89 @@ Open **http://localhost:6080/vnc.html** in your browser.
 - Behavior tree state (if running)
 - Command velocity monitoring
 
-## Full Mowing Cycle Test
+## End-to-End (E2E) Test
 
-Complete test of behavior tree control:
+MowgliNext includes an automated E2E test that validates the full mowing cycle in simulation — from undocking through coverage mowing to docking, including obstacle avoidance with rerouting.
+
+### Running the E2E test
 
 ```bash
+cd docker
+
+# Start the dev simulation
+docker compose -f docker-compose.simulation.yaml up -d dev-sim
+
+# Wait for Gazebo + Nav2 to initialize (~30-60 seconds)
+
+# Run the E2E test
+docker compose -f docker-compose.simulation.yaml exec dev-sim \
+  bash -c "source /ros2_ws/install/setup.bash && python3 /ros2_ws/src/e2e_test.py"
+```
+
+### What the E2E test validates
+
+The test runs a complete autonomous mowing cycle and tracks structured phases:
+
+| Phase | What's tested |
+|-------|--------------|
+| **UNDOCKING** | Robot undocks from charging station via opennav_docking |
+| **PLANNING** | Coverage planner generates boustrophedon path |
+| **MOWING** | Robot follows coverage swaths with RPP controller |
+| **OBSTACLE AVOIDANCE** | Spawns a 30cm obstacle on the first swath, validates robot stops and reroutes around it |
+| **DOCKING** | Robot returns to dock after mowing or on failure |
+
+### Metrics collected
+
+The test collects and reports:
+
+- **Path tracking quality** — deviation between planned and actual poses (target: median < 50cm)
+- **SLAM map growth** — verifies the map is being built during mowing
+- **GPS degradation events** — logs any GPS state transitions
+- **Obstacle proximity** — minimum LiDAR ranges, collision detection
+- **Reroute events** — counts mid-swath obstacle rerouting attempts
+- **BT state transitions** — full timeline of behavior tree state changes
+- **Movement metrics** — total distance, average speed
+
+### Interpreting results
+
+The test produces a final report with PASS/FAIL verdict:
+
+```
+========== E2E TEST RESULTS ==========
+Phase Results:
+  UNDOCKING:  PASS (12.3s)
+  PLANNING:   PASS (2.1s)
+  MOWING:     PASS (845.2s)
+  DOCKING:    PASS (18.7s)
+
+Path Tracking Quality: Excellent
+  Mean: 0.12m | Median: 0.08m | P95: 0.28m
+
+Obstacle Avoidance: PASS
+  Robot stopped: YES | Rerouted: YES
+
+OVERALL: PASS
+=======================================
+```
+
+**Quality thresholds:**
+- **Excellent:** median deviation < 30cm
+- **Acceptable:** median deviation < 50cm
+- **Needs tuning:** median deviation > 50cm
+
+### Test timeout
+
+The E2E test has a 20-minute timeout and handles graceful cleanup (removes spawned obstacles, shuts down cleanly on SIGTERM).
+
+## Manual Mowing Cycle Test
+
+For interactive testing with visual monitoring:
+
+```bash
+cd docker
+
 # Terminal 1: Start simulation with GUI
-docker compose up simulation-gui
+docker compose -f docker-compose.simulation.yaml up simulation-gui
 # Wait for "Simulation running..." message
 
 # Terminal 2: Send high-level control command
@@ -232,19 +317,20 @@ To create a custom world:
 ### Edit and Rebuild in Development Mode
 
 ```bash
+cd docker
+
 # Terminal 1: Start dev container
-docker compose up dev-sim
+docker compose -f docker-compose.simulation.yaml up dev-sim
 
 # Terminal 2: Edit your code
 # e.g., modify src/mowgli_behavior/src/behavior_tree.cpp
 
 # Terminal 3: Rebuild package inside container
-docker compose exec dev-sim bash -c \
+docker compose -f docker-compose.simulation.yaml exec dev-sim bash -c \
   'source /opt/ros/jazzy/setup.bash && source /ros2_ws/install/setup.bash && colcon build --packages-select mowgli_behavior'
 
-# Watch noVNC (http://localhost:6080/vnc.html) to see changes take effect
-# Or restart simulation:
-docker compose restart dev-sim
+# Restart simulation to pick up changes:
+docker compose -f docker-compose.simulation.yaml restart dev-sim
 ```
 
 ### Interactive Development Shell
@@ -252,29 +338,31 @@ docker compose restart dev-sim
 For direct container access:
 
 ```bash
-docker compose exec dev-sim bash
+docker compose -f docker-compose.simulation.yaml exec dev-sim bash
 
 # Now you're inside the container
 cd /ros2_ws
 colcon build --packages-select mowgli_behavior
 source install/setup.bash
-ros2 launch mowgli_bringup simulation.launch.py
+ros2 launch mowgli_bringup sim_full_system.launch.py headless:=true
 ```
 
 ### Logging and Debugging
 
 ```bash
+cd docker
+
 # View container logs
-docker compose logs -f dev-sim
+docker compose -f docker-compose.simulation.yaml logs -f dev-sim
 
 # Check ROS2 nodes running inside container
-docker exec mowgli_dev_sim bash -c "\
+docker compose -f docker-compose.simulation.yaml exec dev-sim bash -c "\
   source /opt/ros/jazzy/setup.bash && \
   source /ros2_ws/install/setup.bash && \
   ros2 node list"
 
 # Echo a specific topic
-docker exec mowgli_dev_sim bash -c "\
+docker compose -f docker-compose.simulation.yaml exec dev-sim bash -c "\
   source /opt/ros/jazzy/setup.bash && \
   source /ros2_ws/install/setup.bash && \
   ros2 topic echo /scan --no-arr"

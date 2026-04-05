@@ -5,6 +5,7 @@
 **Getting Started**
 - [Getting Started](Getting-Started)
 - [Hardware Requirements](Getting-Started#hardware)
+- [DevContainer / Codespaces](Getting-Started#development-with-github-codespaces--devcontainer)
 - [Deployment](Deployment)
 
 **Reference**
@@ -17,6 +18,7 @@
 - [Firmware](Firmware)
 - [GUI](GUI)
 - [Simulation](Simulation)
+- [E2E Testing](Simulation#end-to-end-e2e-test)
 
 **Community**
 - [Contributing](Contributing)

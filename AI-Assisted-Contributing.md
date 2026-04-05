@@ -24,6 +24,8 @@ If you use [Claude Code](https://claude.ai/claude-code) locally, the project inc
 
 **No extra setup needed** — just clone the repo and run `claude` in the project directory. The configuration loads automatically.
 
+**Tip:** The [DevContainer / GitHub Codespaces](Getting-Started#development-with-github-codespaces--devcontainer) environment comes with Claude Code CLI and GitHub CLI pre-installed. Open a Codespace and start using `claude` immediately — no local setup at all.
+
 ### Recommended Skills
 
 If you have the [Everything Claude Code](https://github.com/anthropics/claude-code) skills installed:
